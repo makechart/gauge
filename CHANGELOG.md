@@ -20,6 +20,7 @@ charts pinned to `~0.0.x` stay on 0.0.x.
  - `zone`: a thin extra arc marking a range ( e.g. a red zone ), inside or outside the arc, dotted / dashed / solid
  - `text.position`: `center`, `pin` ( next to the needle, moving with it; size by `text.pin-size` ), or `none`
  - the number in the middle is centered on the arc's center and fits inside the inner radius; for a half circle it moves above the center
+ - specify the `@makechart/base` version in `extend` ( `^0.2.2` ), instead of always loading the latest base ( main )
  - add test cases for the above
 
 ## v0.0.6
