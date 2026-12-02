@@ -3,6 +3,8 @@ div
     .pdl-layout
       div(data-type="layout")
         .pdl-cell(data-name="view")
+        .pdl-cell(data-name="legend")
+        //- 位置由 resize 依圓心算好再設 ( left / top / width / height )
         .text
           .pdl-cell(data-name="number") 0000
           .pdl-cell(data-name="unit") 0000
@@ -12,23 +14,27 @@ div
       display: flex
       justify-content: center
       align-items: center
+      gap: 1em
       .text
         position: absolute
-        margin-left: .5em
-        width: 100%
-        height: 88%
-        top: 12%
         display: flex
         flex-direction: column
         justify-content: center
         align-items: center
       [data-name=view]
-        width: 100%
+        flex: none
+      [data-name=legend]
         height: 100%
       [data-name=number]
         font-size: 24px
         line-height: 1em
       [data-name=unit]
         line-height: 1em
+    .pdl-layout.no-legend > div[data-type=layout]
+      gap: 0
+    .pdl-layout.legend-bottom > div[data-type=layout]
+      flex-direction: column
+      [data-name=legend]
+        height: auto
 
   script(type="@plotdb/block"): include:lsc index.ls
