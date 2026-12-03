@@ -16,7 +16,7 @@ mctest.suite do
     * name: "low", data: \low, steps: settle
     * name: "full", data: \full, steps: settle
     * name: "over", data: \over, steps: settle
-    * name: "wedge", data: \half, config: {wedge: {percent: 0.4}, pin: {stroke: \#c00, strokeWidth: 4, length: 0.6}}, steps: settle
+    * name: "wedge", data: \half, config: {wedge: {percent: 0.4, round: 0}, pin: {stroke: \#c00, strokeWidth: 4, length: 0.6}}, steps: settle
     * name: "text", data: \half, config: {text: {number-size: 5, unit-size: 2}}, steps: settle
     * name: "palette", data: \half, config: {palette: {colors: <[#f80 #ddd]>}}, steps: settle
     * name: "update", data: \low, steps: [settle, ((c) -> d = mk 80; c.set-raw d.raw, d.binding), settle]
@@ -28,7 +28,7 @@ mctest.suite do
   cases:
     * name: "angle-180", data: \half, config: {wedge: {angle: 180}}, steps: settle
     * name: "angle-300-thin", data: \high, config: {wedge: {angle: 300, percent: 0.9}}, steps: settle
-    * name: "angle-360-pie", data: \half, config: {wedge: {angle: 360, percent: 0}}, steps: settle
+    * name: "angle-360-pie", data: \half, config: {wedge: {angle: 360, percent: 0, round: 0}}, steps: settle
     * name: "angle-90", data: \half, config: {wedge: {angle: 90}}, steps: settle
     * name: "band-fill", data: \high, config: {band: {mode: \fill}}, steps: settle
     * name: "band-value", data: \high, config: {band: {mode: \value}}, steps: settle
@@ -78,3 +78,27 @@ mctest.suite do
             for i from 1 to 4
               c.anim.step 70
               ctx.capture "t#{i * 70}"
+
+# 樣式預設集 ( mod.styles ): 直接拿 mod 裡的 config 套, 跟網站一樣只合併部分設定. 資料用 sample ( 72 % )
+sample = raw: [{value: 72, max: 100, unit: '%'}], binding: {value: {key: \value}, max: {key: \max}, unit: {key: \unit}}
+style = (id) -> (c) ->
+  c.config c.mod.styles.find(-> it.id == id).config
+  c.resize!
+  c.render!
+mctest.suite do
+  size: [400, 300]
+  data: {sample, half-full: mk(100), low: mk(30)}
+  cases:
+    * name: "style-default", data: \sample, steps: [style(\default), settle]
+    * name: "style-classic", data: \sample, steps: [style(\classic), settle]
+    * name: "style-ring", data: \sample, steps: [style(\ring), settle]
+    * name: "style-half", data: \sample, steps: [style(\half), settle]
+    * name: "style-speedometer", data: \sample, steps: [style(\speedometer), settle]
+    * name: "style-segments", data: \sample, steps: [style(\segments), settle]
+    # 0.2.0 修的 bug
+    * name: "fix-none-empty", data: \low, config: {band: {mode: \none}, palette: {colors: <[#4a90d9 #f80]>}}, steps: settle
+    * name: "fix-half-round-value-full", data: \halfFull, config: {wedge: {angle: 180, round: 1}, band: {mode: \value}}, steps: settle
+    * name: "fix-arrow-round-bands", data: \sample, config: {band: {mode: \track, gap: 4}, pin: {style: \arrow, length: 0.6, hub: {show: false}}}, steps: settle
+    * name: "fix-drop-hub-color", data: \sample, config: {pin: {stroke: \#2a6}}, steps: settle
+    # min / max / unit 都沒綁: 用 range.min / range.max, 沒有單位
+    * name: "unbound-optional", data: {raw: [{value: 30}], binding: {value: {key: \value}}}, config: {range: {min: -50, max: 50}}, steps: settle
