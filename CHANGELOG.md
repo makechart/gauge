@@ -1,5 +1,28 @@
 # Change Logs
 
+## v0.2.0
+
+new default look, so charts that follow the latest version look different; charts pinned to `~0.1.x` stay on 0.1.x.
+
+ - new defaults: a single fill color ( `band.mode` `none` ) on a light gray track, rounded ends ( `wedge.round` 1 ), 240 degree arc,
+   dark gray teardrop needle with a center cap, bigger bold number with a visible unit, fewer minor ticks.
+   the old red / yellow / green look is the `classic` style
+ - default palette starts with blue, instead of the palette widget's first ( red ) color
+ - add `styles`: style presets for quick style picking ( `default`, `classic`, `ring`, `half`, `speedometer`, `segments` ).
+   each is `{id, name: {en, zh-TW}, config}`, and `config` only has what differs from the defaults
+ - `sample` is fixed ( 72 % ) instead of random
+ - `min`, `max` and `unit` dimensions are `optional`: auto binding leaves them unbound when no column fits,
+   and the chart falls back to `range.min` / `range.max` and no unit
+ - with a center cap, the number always goes below it, and the layout leaves room for it, so the needle doesn't cross the number
+ - the cap is hidden when the needle style is `none`
+ - fix: in `none` mode the unfilled part used the palette's second color instead of `band.empty`
+ - fix: a gray edge showed around a full fill with rounded ends ( e.g. the right end of a half circle in `value` mode );
+   the track no longer lies under the whole fill
+ - fix: an arrow needle stuck out of the arc at rounded band ends / gaps
+ - fix: the cap color didn't match the needle in the editor ( the color widget turned the empty default into its first color );
+   `pin.hub.color` now defaults to `transparent`, which follows the needle color
+ - add test cases for each style and the fixes above
+
 ## v0.1.0
 
 new features come with their own defaults, so charts that follow the latest version ( e.g. saved by the GPT plugin ) look different;
