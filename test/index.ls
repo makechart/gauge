@@ -37,7 +37,7 @@ mctest.suite do
     * name: "band-legend", data: \high, config: {band: {names: '正常, 注意, 危險'}}, steps: settle
     * name: "band-legend-bottom", data: \high, config: {band: {names: '正常, 注意, 危險'}, legend: {position: \bottom}}, steps: settle
     * name: "range-diverging", data: \neg
-      config: {range: {min: -100, max: 100}, tick: {major: {count: 4}}, band: {mode: \fill, stops: '', palette: {colors: <[#4a90d9]>}}}
+      config: {range: {min: -100, max: 100}, tick: {major: {count: 4}}, band: {mode: \fill, custom: true, stops: '', palette: {colors: <[#4a90d9]>}}}
       steps: settle
     * name: "tick-unit", data: \km, config: {wedge: {angle: 240}, tick: {major: {count: 10}, minor: {count: 2}, label: {unit: '公里'}}}, steps: settle
     * name: "tick-unit-all", data: \km, config: {tick: {label: {unit: 'km', unit-at: \all}}}, steps: settle
@@ -100,5 +100,10 @@ mctest.suite do
     * name: "fix-half-round-value-full", data: \halfFull, config: {wedge: {angle: 180, round: 1}, band: {mode: \value}}, steps: settle
     * name: "fix-arrow-round-bands", data: \sample, config: {band: {mode: \track, gap: 4}, pin: {style: \arrow, length: 0.6, hub: {show: false}}}, steps: settle
     * name: "fix-drop-hub-color", data: \sample, config: {pin: {stroke: \#2a6}}, steps: settle
+    # 0.3.0: 色塊預設跟配色; band.custom 才用 band.palette ( 色盤元件給的 {h, s, l, a} 物件也要能畫 )
+    * name: "band-follow-palette", data: \sample, config: {band: {mode: \track}, palette: {colors: <[#8e44ad #16a085 #f39c12]>}}, steps: settle
+    * name: "fix-band-palette-hsl", data: \sample
+      config: {band: {mode: \track, custom: true, palette: {colors: [{h: 0, s: 1, l: 0.5, a: 1}, {h: 52, s: 1, l: 0.5, a: 1}, {h: 197, s: 1, l: 0.45, a: 1}]}}}
+      steps: settle
     # min / max / unit 都沒綁: 用 range.min / range.max, 沒有單位
     * name: "unbound-optional", data: {raw: [{value: 30}], binding: {value: {key: \value}}}, config: {range: {min: -50, max: 50}}, steps: settle

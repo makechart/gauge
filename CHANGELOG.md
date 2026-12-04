@@ -1,5 +1,15 @@
 # Change Logs
 
+## v0.3.0
+
+bands follow the palette by default, so charts that follow the latest version and use bands ( `band.mode` other than `none` ) may change color;
+charts pinned to `~0.2.x` stay on 0.2.x.
+
+ - add `band.custom` ( default off ): when off the bands use the palette, so they change with the palette and the dashboard theme;
+   when on they use `band.palette` as before. `band.palette` has `enabledBy: 'band.custom'`, so editors can gray it out while it has no effect
+ - the `classic` and `speedometer` styles turn `band.custom` on and keep their own band colors; `segments` follows the palette
+ - fix: bands were drawn black when `band.palette` was picked in the editor's palette picker ( colors given as `{h, s, l, a}` objects )
+
 ## v0.2.0
 
 new default look, so charts that follow the latest version look different; charts pinned to `~0.1.x` stay on 0.1.x.

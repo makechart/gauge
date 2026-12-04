@@ -16,7 +16,7 @@ clamp = (v, a, b) -> if v < a => a else if v > b => b else v
 num = (v) -> if typeof(v) == \number and isFinite(v) => v else null
 
 mod = ({context}) ->
-  {chart} = context
+  {chart, ldcolor} = context
   {shape, anim: {join, ease}} = chart.utils
   cfg = chart.utils.config.from({
     preset: \default
@@ -40,7 +40,8 @@ mod = ({context}) ->
     * id: \classic, name: {en: "Classic", "zh-TW": "經典三色"}
       config:
         wedge: {angle: 270, percent: 0.7, round: 0}
-        band: {mode: \track}
+        # 紅黃綠是這個樣式的特色: 用自己的色塊顏色, 不跟配色
+        band: {mode: \track, custom: true}
         tick: {minor: {count: 4}}
         pin: {style: \line, stroke: \#000, strokeWidth: 10, length: 0.33, hub: {show: false}}
     * id: \ring, name: {en: "Minimal ring", "zh-TW": "簡約環形"}
@@ -57,7 +58,7 @@ mod = ({context}) ->
       config:
         wedge: {angle: 270, percent: 0.94, round: 0}
         # 細弧, 尾端 20% 是紅區
-        band: {mode: \track, stops: '80%', gap: 0, palette: {name: \speedometer, colors: <[#4a4a4a #e5534b]>}}
+        band: {mode: \track, custom: true, stops: '80%', gap: 0, palette: {name: \speedometer, colors: <[#4a4a4a #e5534b]>}}
         # 0 到 100 時大刻度每 10, 小刻度每 5
         tick: {position: \inside, major: {count: 10, length: 10, width: 2}, minor: {count: 2, length: 5}, label: {size: 11}}
         pin: {style: \arrow, stroke: \#e5534b, strokeWidth: 6, length: 0.92, hub: {color: \#3c3c3c, size: 0.07}}
@@ -85,7 +86,9 @@ mod = ({context}) ->
     band:
       mode: type: \choice, values: <[track fill value none]>, default: \none, desc: {en: "how the color bands are used: track colors the whole arc by band and the needle points at the value; fill colors only the filled part by band; value fills with the color of the band the value is in; none uses the palette, without bands", "zh-TW": "色塊的用法：track 整條弧依色塊上色，由指針指出數值；fill 只有填到的部分依色塊上色；value 整段填色用數值所在色塊的顏色；none 不分色塊，用配色"}
       stops: type: \text, default: '60%, 80%', desc: {en: "where one band ends and the next begins, separated by commas; a number is a value, a number with % is a share of the range, e.g. 60%, 80% makes three bands", "zh-TW": "色塊之間的分界，以逗號分隔；數字代表數值，加 % 代表佔範圍的比例，例如 60%, 80% 分成三個色塊"}
-      palette: type: \palette, default: {name: \traffic, colors: <[#4caf50 #f2c94c #e5534b]>}, desc: {en: "colors of the bands, from the start of the arc", "zh-TW": "各色塊的顏色，從弧形起點依序套用"}
+      # 關掉時色塊用配色 ( 跟著常用設定列 / 儀表板主題換色 ), 下面的 palette 不作用 ( 編輯器裡變灰, 見 enabledBy )
+      custom: type: \boolean, default: false, desc: {en: "use the band colors below; off uses the palette, so the bands follow palette and theme changes", "zh-TW": "使用下面的色塊顏色；關閉時用配色，色塊會跟著換配色、換主題"}
+      palette: type: \palette, default: {name: \traffic, colors: <[#4caf50 #f2c94c #e5534b]>}, enabledBy: \band.custom, desc: {en: "colors of the bands, from the start of the arc; used when custom is on", "zh-TW": "各色塊的顏色，從弧形起點依序套用；custom 打開時才使用"}
       names: type: \text, default: '', desc: {en: "names of the bands, separated by commas, shown in the legend, e.g. normal, warning, danger; empty hides the legend", "zh-TW": "各色塊的名稱，以逗號分隔，顯示在圖例，例如：正常, 注意, 危險；空白時不顯示圖例"}
       gap: type: \number, default: 1, min: 0, max: 20, step: 0.5, desc: {en: "gap between the bands, in degrees", "zh-TW": "色塊之間的間隔 ( 度 )"}
       empty: type: \color, default: \#e8e8e8, desc: {en: "color of the part not yet filled ( the track ), in fill, value and none modes", "zh-TW": "fill、value、none 模式下，還沒填到的部分 ( 底軌 ) 的顏色"}
@@ -409,7 +412,10 @@ mod = ({context}) ->
         if /%$/.test(t) => v / 100 else (v - min) / (max - min)
       stops = stops.filter(-> it? and it > 0 and it < 1).sort (a, b) -> a - b
       edges = [0] ++ stops ++ [1]
-      colors = ((b.palette or {}).colors or []).map(-> it.value or it)
+      # 色盤元件 ( 編輯器裡挑的 ) 給的顏色是 {h, s, l, a} 物件, 寫在設定裡的是字串或 {value}: 都轉成 css 顏色
+      web = (c) -> if c and typeof(c) == \object and !(c.value?) => ldcolor.web(c) else (c and c.value) or c
+      pal = if b.custom => b.palette else @cfg.palette
+      colors = ((pal or {}).colors or []).map(web).filter(-> it)
       if !colors.length => colors = <[#4caf50 #f2c94c #e5534b]>
       names = (b.names or '').split(/[,，、\n]+/).map(-> it.trim!)
       @band-color = {}
