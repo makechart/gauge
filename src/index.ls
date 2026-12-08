@@ -423,10 +423,10 @@ mod = ({context}) ->
       raw = ((pal or {}).colors or []).filter(-> it and web it)
       colors = raw.map(web)
       if !colors.length => colors = <[#4caf50 #f2c94c #e5534b]>
-      # 語意標籤 ( ldpalettepicker 的顏色可帶 tag: 陣列或逗號分隔的字串 ): 第 i 個色塊用帶有 tags[i] 的顏色
+      # 語意標籤 ( ldpalettepicker 的顏色可帶 tag: 陣列或逗號分隔的字串, 同 @plotdb/chart 的 tint: 空白不拆 ): 第 i 個色塊用帶有 tags[i] 的顏色
       tag-of = (c) ->
         t = if c and typeof(c) == \object => c.tag else null
-        (if Array.isArray(t) => t else if typeof(t) == \string => t.split(/[,，、\s]+/) else []).map(-> "#it".trim!toLowerCase!)
+        (if Array.isArray(t) => t else if typeof(t) == \string => t.split(/[,，、]/) else []).map(-> "#it".trim!toLowerCase!).filter(-> it)
       tags = (b.tags or '').split(/[,，、\n]+/).map(-> it.trim!toLowerCase!)
       by-tag = (i) -> if tags[i] and (c = raw.find(-> tags[i] in tag-of(it))) => web(c) else null
       names = (b.names or '').split(/[,，、\n]+/).map(-> it.trim!)
