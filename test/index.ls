@@ -105,5 +105,12 @@ mctest.suite do
     * name: "fix-band-palette-hsl", data: \sample
       config: {band: {mode: \track, custom: true, palette: {colors: [{h: 0, s: 1, l: 0.5, a: 1}, {h: 52, s: 1, l: 0.5, a: 1}, {h: 197, s: 1, l: 0.45, a: 1}]}}}
       steps: settle
+    # band.tags: 依配色的語意標籤取色 ( 綠在最後也會用到第一個色塊 ); 找不到標籤的色塊依序取色
+    * name: "band-tags", data: \sample
+      config: {band: {mode: \track, tags: 'good, warn, bad'}, palette: {colors: [{hex: \#e5534b, tag: [\bad]}, {hex: \#f2c94c, tag: [\warn]}, \#3f7fd8, {hex: \#4caf50, tag: [\good]}]}}
+      steps: settle
+    * name: "band-tags-missing", data: \sample, config: {band: {mode: \track, tags: 'good, warn, bad'}, palette: {colors: <[#8e44ad #16a085 #f39c12]>}}, steps: settle
+    # 預設配色帶標籤 ( 經典三色樣式 )
+    * name: "band-tags-default", data: \sample, config: {band: {mode: \track, tags: 'good, warn, bad'}}, steps: settle
     # min / max / unit 都沒綁: 用 range.min / range.max, 沒有單位
     * name: "unbound-optional", data: {raw: [{value: 30}], binding: {value: {key: \value}}}, config: {range: {min: -50, max: 50}}, steps: settle

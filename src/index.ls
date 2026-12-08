@@ -25,7 +25,10 @@ mod = ({context}) ->
   # 圖例只用來說明色塊的名稱, 點選 / 篩選 / 排序對儀表沒有意義
   if cfg.legend => <[selectable actions crossfilter subset sort]>.map -> delete cfg.legend[it]
   # 填色用配色的第一色. 沒指定時配色元件預設是紅色開頭, 單一數值看起來像警示, 改成藍色開頭 ( preset 的物件共用, 複製一份再改 )
-  cfg.palette = {} <<< cfg.palette <<< default: {name: \gauge, colors: <[#3f7fd8 #4caf50 #f2c94c #e5534b]>}
+  # 綠黃紅帶語意標籤 ( good / warn / bad ), band.tags 依標籤取色 ( 見 bands )
+  cfg.palette = {} <<< cfg.palette <<< default:
+    name: \gauge
+    colors: [\#3f7fd8, {hex: \#4caf50, tag: [\good]}, {hex: \#f2c94c, tag: [\warn]}, {hex: \#e5534b, tag: [\bad]}]
 
   # 固定的範例 ( 說明卡上是 72 % ), 樣式縮圖也用這份
   sample: ->
@@ -40,8 +43,8 @@ mod = ({context}) ->
     * id: \classic, name: {en: "Classic", "zh-TW": "經典三色"}
       config:
         wedge: {angle: 270, percent: 0.7, round: 0}
-        # 紅黃綠是這個樣式的特色: 用自己的色塊顏色, 不跟配色
-        band: {mode: \track, custom: true}
+        # 綠黃紅依配色的語意標籤取色: 換配色會跟著換, 配色沒有標籤時依序取色
+        band: {mode: \track, tags: 'good, warn, bad'}
         tick: {minor: {count: 4}}
         pin: {style: \line, stroke: \#000, strokeWidth: 10, length: 0.33, hub: {show: false}}
     * id: \ring, name: {en: "Minimal ring", "zh-TW": "簡約環形"}
@@ -89,6 +92,7 @@ mod = ({context}) ->
       # 關掉時色塊用配色 ( 跟著常用設定列 / 儀表板主題換色 ), 下面的 palette 不作用 ( 編輯器裡變灰, 見 enabledBy )
       custom: type: \boolean, default: false, desc: {en: "use the band colors below; off uses the palette, so the bands follow palette and theme changes", "zh-TW": "使用下面的色塊顏色；關閉時用配色，色塊會跟著換配色、換主題"}
       palette: type: \palette, default: {name: \traffic, colors: <[#4caf50 #f2c94c #e5534b]>}, enabledBy: \band.custom, desc: {en: "colors of the bands, from the start of the arc; used when custom is on", "zh-TW": "各色塊的顏色，從弧形起點依序套用；custom 打開時才使用"}
+      tags: type: \text, default: '', desc: {en: "palette color tags for the bands, separated by commas, e.g. good, warn, bad: a band uses the palette color with its tag, or the next palette color in order when none has it", "zh-TW": "各色塊要用的配色標籤，以逗號分隔，例如 good, warn, bad：色塊用配色中帶有該標籤的顏色，找不到時依序取色"}
       names: type: \text, default: '', desc: {en: "names of the bands, separated by commas, shown in the legend, e.g. normal, warning, danger; empty hides the legend", "zh-TW": "各色塊的名稱，以逗號分隔，顯示在圖例，例如：正常, 注意, 危險；空白時不顯示圖例"}
       gap: type: \number, default: 1, min: 0, max: 20, step: 0.5, desc: {en: "gap between the bands, in degrees", "zh-TW": "色塊之間的間隔 ( 度 )"}
       empty: type: \color, default: \#e8e8e8, desc: {en: "color of the part not yet filled ( the track ), in fill, value and none modes", "zh-TW": "fill、value、none 模式下，還沒填到的部分 ( 底軌 ) 的顏色"}
@@ -225,7 +229,8 @@ mod = ({context}) ->
     @layout.update false
 
   render: ->
-    if @cfg? and @cfg.palette => @tint.set(@cfg.palette.colors.map -> it.value or it)
+    # 顏色可能是字串、{value}、{h, s, l, a} 或帶標籤的 {hex, tag}: 都轉成 css 顏色再給 tint
+    if @cfg? and @cfg.palette => @tint.set(@cfg.palette.colors.map -> if it and typeof(it) == \object and !(it.value?) => ldcolor.web(it) else (it and it.value) or it)
     cfg = @cfg
     c0 = @tint.get(0)
     # 沒填到的部分 ( 底軌 ) 用 band.empty
@@ -415,13 +420,20 @@ mod = ({context}) ->
       # 色盤元件 ( 編輯器裡挑的 ) 給的顏色是 {h, s, l, a} 物件, 寫在設定裡的是字串或 {value}: 都轉成 css 顏色
       web = (c) -> if c and typeof(c) == \object and !(c.value?) => ldcolor.web(c) else (c and c.value) or c
       pal = if b.custom => b.palette else @cfg.palette
-      colors = ((pal or {}).colors or []).map(web).filter(-> it)
+      raw = ((pal or {}).colors or []).filter(-> it and web it)
+      colors = raw.map(web)
       if !colors.length => colors = <[#4caf50 #f2c94c #e5534b]>
+      # 語意標籤 ( ldpalettepicker 的顏色可帶 tag: 陣列或逗號分隔的字串 ): 第 i 個色塊用帶有 tags[i] 的顏色
+      tag-of = (c) ->
+        t = if c and typeof(c) == \object => c.tag else null
+        (if Array.isArray(t) => t else if typeof(t) == \string => t.split(/[,，、\s]+/) else []).map(-> "#it".trim!toLowerCase!)
+      tags = (b.tags or '').split(/[,，、\n]+/).map(-> it.trim!toLowerCase!)
+      by-tag = (i) -> if tags[i] and (c = raw.find(-> tags[i] in tag-of(it))) => web(c) else null
       names = (b.names or '').split(/[,，、\n]+/).map(-> it.trim!)
       @band-color = {}
       [0 til edges.length - 1].map (i) ~>
         key = "b#i"
-        @band-color[key] = color = colors[i % colors.length]
+        @band-color[key] = color = by-tag(i) or colors[i % colors.length]
         {key, from: edges[i], to: edges[i + 1], color, name: names[i] or ''}
 
     # 警示區的起訖 ( 弧上位置 ), 寫法同 band.stops

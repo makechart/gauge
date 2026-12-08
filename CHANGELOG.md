@@ -1,5 +1,14 @@
 # Change Logs
 
+## v0.3.1
+
+ - add `band.tags`: palette color tags for the bands, separated by commas ( e.g. `good, warn, bad` ). A band uses the palette color
+   carrying its tag ( colors can have tags in ldpalettepicker, `{hex, tag: [...]}` ), or the palette color in its order when none has it
+ - the default palette tags its green / yellow / red as `good` / `warn` / `bad`
+ - the `classic` style uses `band.tags` instead of `band.custom`, so its bands change with the palette ( and keep green / yellow / red
+   when the palette has those tags ). Charts saved with the old `classic` keep `band.custom` and their colors
+ - fix: the fill color was wrong when palette colors were `{hex}` objects
+
 ## v0.3.0
 
 bands follow the palette by default, so charts that follow the latest version and use bands ( `band.mode` other than `none` ) may change color;
