@@ -1,5 +1,13 @@
 # Change Logs
 
+## v0.4.1
+
+ - the number ( in the center and next to the pin ) moves with the pin in the same tween, so it reaches the value when the pin does.
+   It used to move 10 % closer each frame: slower, never quite there, and half as fast at 30 fps ( recording ) as at 60 fps
+ - pin, bands and number move faster ( tween 200 instead of 350, scaled by the transition length like before ),
+   so they settle earlier and stay on the value for the rest of the transition
+ - fix: the label next to the pin was placed using the width of the number not yet reached
+
 ## v0.4.0
 
  - add `samples( o )` and take `{lng, idx}` in `sample( o )` ( @plotdb/chart 3.21 ): three samples, `default` ( 72 % ),
