@@ -15,6 +15,33 @@ deg = (a) -> a * 180 / Math.PI
 clamp = (v, a, b) -> if v < a => a else if v > b => b else v
 num = (v) -> if typeof(v) == \number and isFinite(v) => v else null
 
+# 依語言取字串, 比對順序同 @plotdb/chart: 完整碼 -> `-` 前段 -> zh* 對 zh-TW / zh-CN -> en
+i18n = (t, lng) ->
+  if typeof(t) != \object => return t
+  l = "#{lng or ''}"
+  for k in [l, l.split('-').0, (if /^zh/i.test(l) => (if /cn|sg|hans/i.test(l) => \zh-CN else \zh-TW) else '')]
+    if k and t[k]? => return t[k]
+  t.en
+
+# 範例: 基本 ( 72 % ) / 正負發散 ( -100 ~ 100, 從 0 往兩邊填 ) / 分色區段加圖例
+bind = (...ks) -> Object.fromEntries ks.map -> [it, {key: it}]
+sample-list =
+  * name: \default, label: {en: "Basic", "zh-TW": "基本"}
+    raw: -> [{value: 72, max: 100, unit: '%'}]
+    binding: bind \value, \max, \unit
+  * name: \diverging, label: {en: "Positive / negative", "zh-TW": "正負值"}
+    raw: -> [{value: -38, min: -100, max: 100}]
+    binding: bind \value, \min, \max
+    # 大格分 4 段, 刻度才會落在 0
+    cfg: -> {range: {min: -100, max: 100}, tick: {major: {count: 4}}}
+  * name: \bands, label: {en: "Bands with legend", "zh-TW": "分色區段"}
+    raw: -> [{value: 68, max: 100, unit: '%'}]
+    binding: bind \value, \max, \unit
+    cfg: (lng) ->
+      band:
+        mode: \track, stops: '60%, 80%', tags: 'good, warn, bad'
+        names: i18n {en: "Normal, Warning, Danger", "zh-TW": "正常, 注意, 危險"}, lng
+
 mod = ({context}) ->
   {chart, ldcolor} = context
   {shape, anim: {join, ease}} = chart.utils
@@ -30,13 +57,14 @@ mod = ({context}) ->
     name: \gauge
     colors: [\#3f7fd8, {hex: \#4caf50, tag: [\good]}, {hex: \#f2c94c, tag: [\warn]}, {hex: \#e5534b, tag: [\bad]}]
 
-  # 固定的範例 ( 說明卡上是 72 % ), 樣式縮圖也用這份
-  sample: ->
-    raw: [{value: 72, max: 100, unit: '%'}]
-    binding:
-      value: {key: \value}
-      max: {key: \max}
-      unit: {key: \unit}
+  # 範例清單 ( 順序即 sample 的 idx ). 第 0 組不帶 cfg: 舊的 host 只會拿第 0 組且忽略 cfg, 用預設設定就要畫得對
+  samples: (o = {}) -> sample-list.map -> {name: it.name, label: i18n(it.label, o.lng)}
+  # 範例資料 ( 說明卡與樣式縮圖用第 0 組 ). o 可能沒傳 ( 舊 host ); 不可用 this ( 呼叫時可能是 mod 或 chart )
+  sample: (o = {}) ->
+    s = sample-list[o.idx] or sample-list.0
+    ret = {raw: s.raw(o.lng), binding: s.binding}
+    if s.cfg => ret.cfg = s.cfg(o.lng)
+    ret
   # 樣式預設集: 網站先把設定重設成預設值, 再深度合併 config. 所以只寫跟預設不同的部分, 不放資料相關的設定 ( 範圍等 )
   styles:
     * id: \default, name: {en: "Default", "zh-TW": "預設"}, config: {}

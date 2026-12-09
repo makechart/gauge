@@ -1,5 +1,13 @@
 # Change Logs
 
+## v0.4.0
+
+ - add `samples( o )` and take `{lng, idx}` in `sample( o )` ( @plotdb/chart 3.21 ): three samples, `default` ( 72 % ),
+   `diverging` ( -38 in -100 to 100, filled from 0 ) and `bands` ( green / yellow / red bands with names in the legend ).
+   Sample labels and band names are in English and Traditional Chinese, falling back to English
+ - `sample()` without options still returns the 72 % sample with no `cfg`, so older hosts see no change
+ - upgrade @plotdb/chart to 3.21.1 in package-lock.json ( for tests, via @makechart/viewer )
+
 ## v0.3.1
 
  - add `band.tags`: palette color tags for the bands, separated by commas ( e.g. `good, warn, bad` ). A band uses the palette color

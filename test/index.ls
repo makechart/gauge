@@ -114,3 +114,15 @@ mctest.suite do
     * name: "band-tags-default", data: \sample, config: {band: {mode: \track, tags: 'good, warn, bad'}}, steps: settle
     # min / max / unit 都沒綁: 用 range.min / range.max, 沒有單位
     * name: "unbound-optional", data: {raw: [{value: 30}], binding: {value: {key: \value}}}, config: {range: {min: -50, max: 50}}, steps: settle
+
+# mod.samples 的範例 ( 資料與 cfg 同 src 的 sample-list )
+mctest.suite do
+  size: [400, 300]
+  data:
+    diverging: raw: [{value: -38, min: -100, max: 100}], binding: {value: {key: \value}, min: {key: \min}, max: {key: \max}}
+    bands: mk(68)
+  cases:
+    * name: "sample-diverging", data: \diverging, config: {range: {min: -100, max: 100}, tick: {major: {count: 4}}}, steps: settle
+    * name: "sample-bands", data: \bands
+      config: {band: {mode: \track, stops: '60%, 80%', tags: 'good, warn, bad', names: '正常, 注意, 危險'}}
+      steps: settle
