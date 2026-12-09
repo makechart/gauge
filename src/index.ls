@@ -271,16 +271,21 @@ mod = ({context}) ->
       @percent.old = @percent.running-pin
       delete @percent.running-pin
     @percent.cur = cur = pos(d.value or 0)
+    # 數字從目前顯示的值 ( 可能是補間到一半 ) 補到新值
+    @v.from = @v.run
     @arc.innerRadius(Ri).outerRadius(R).cornerRadius((cfg.wedge.round or 0) * (R - Ri) / 2)
     @g.root.setAttribute \transform, "translate(#{cx},#{cy})"
 
-    tween = (n, attrs) ~> @anim.tween n, attrs, {duration: 350}
+    # 比核心基準 ( 350, 等於整段轉場 ) 短: 在轉場內較早到位, 剩下的時間停在目標值上
+    tween = (n, attrs) ~> @anim.tween n, attrs, {duration: 200}
     one = (root, tag, cls, data, key) ->
       j = join {root, tag, cls, data, key}
       j.exit.map -> it.remove!
       j
     # 補間函式拿到的 t 已經套過一次 ease, 這裡再套一次 ( 同 d3 版 )
     at = (t) ~> (@percent.cur - @percent.old) * ease.cubic-in-out(t) + @percent.old
+    # 數字用同一個 t 與 ease, 指針到位時數字剛好到位
+    num-at = (t) ~> (@v.number - @v.from) * ease.cubic-in-out(t) + @v.from
     # 色塊間隔 ( 角度 ) 換成位置, 每邊各留一半
     gp = ((cfg.band.gap or 0) * Math.PI / 180) / sweep / 2
     # 每一片: span(p) 回傳 [from, to] ( 弧上位置 ), p 是補間中的數值位置
@@ -379,13 +384,15 @@ mod = ({context}) ->
         fill: if filled => cfg.pin.stroke else \none
         stroke: if filled => \none else cfg.pin.stroke
         "stroke-width": if filled => 0 else cfg.pin.strokeWidth
-    # 旋轉另外補間, 指針不畫 ( none ) 時也要推進 running-pin 跟指針旁的數字
+    # 旋轉另外補間, 指針不畫 ( none ) 時也要推進 running-pin 跟數字 ( 中間的與指針旁的 )
     @g.pin.setAttribute \data-p, cur
     tween @g.pin, do
       "data-p": (t) ~>
         @percent.running-pin = p = at t
+        @v.run = num-at t
         pj.nodes.map -> it.setAttribute \transform, "rotate(#{deg ang(p)})"
         @local.pin-label p
+        if (n = @g.number.querySelector \text) => n.textContent = Math.round(@v.run)
         p
     hj = one @g.pin, \circle, \hub, (if geo.hub => [0] else [])
     hj.nodes.map (n) ->
@@ -413,14 +420,6 @@ mod = ({context}) ->
       ..setAttribute \dominant-baseline, \hanging
     [tn, tu].map -> it.style.display = if cfg.text.position == \center => '' else \none
     @legend.render!
-    @start!
-
-  tick: ->
-    # 每格往目標靠 10% ( 以格數計, 錄影時跟著 anim 的 step 走 )
-    @v.run = (@v.number - @v.run) * 0.1 + @v.run
-    if @v.run == @v.number => @stop!
-    if (n = @g.number.querySelector \text) => n.textContent = Math.round(@v.run)
-    if (n = @g.pin.querySelector \.pin-label) => n.textContent = "#{Math.round(@v.run)}#{@v.unit}"
 
   # 這張圖自己的工具方法. `local` 是核心保留給圖表的位置, 建構時會綁到實例上, 呼叫端寫 `@local.xxx()`
   local:

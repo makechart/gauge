@@ -2,7 +2,7 @@
 mk = (value, max = 100) -> raw: [{value, max, unit: \KG}], binding: {value: {key: \value}, max: {key: \max}, unit: {key: \unit}}
 # 沒綁 max: 上限用 config 的 range.max ( 預設 100 )
 nomax = (value) -> raw: [{value, unit: \KG}], binding: {value: {key: \value}, unit: {key: \unit}}
-# 數字每格往目標靠 10%, 約 400 格才完全停下. lite 版推 anim 的時鐘, d3 版等真實時間
+# 推 anim 的時鐘到所有補間結束 ( d3 版等真實時間 )
 settle = (c, ctx) ->
   if c.anim => for i from 0 til 500 => c.anim.step 16
   else ctx.wait 9000
@@ -126,3 +126,25 @@ mctest.suite do
     * name: "sample-bands", data: \bands
       config: {band: {mode: \track, stops: '60%, 80%', tags: 'good, warn, bad', names: '正常, 注意, 危險'}}
       steps: settle
+
+# 動畫: 數字跟指針同一段補間 ( 基準的 200 / 350 ), 補間結束時數字等於目標值.
+# 照錄影的方式用 manual clock 每步 33ms ( 30fps ) 推
+anim-to = (v, o = {}) -> (c) ->
+  d = mk v
+  c.anim.manual true
+  c.set-raw d.raw, d.binding
+  dur = 200 * c.anim.duration! / 350
+  text = -> (if o.pin => c.g.pin.querySelector(\.pin-label) else c.g.number.querySelector(\text)).textContent
+  num = -> parseInt text!
+  # 補間中途: 已經離開起點, 但還沒到. 總步數剛好涵蓋補間長度 ( 多不到一步 )
+  h = Math.floor(dur / 2 / 33)
+  for i from 0 til h => c.anim.step 33
+  if !(num! != v) => throw new Error("[gauge] number already at #v halfway ( #{text!} )")
+  for i from h til Math.ceil(dur / 33) => c.anim.step 33
+  if num! != v => throw new Error("[gauge] number is #{text!} after the tween, expected #v")
+mctest.suite do
+  size: [400, 300]
+  data: {low: mk(12), one: mk(35)}
+  cases:
+    * name: "anim-number", data: \low, steps: [settle, anim-to(80), anim-to(1), settle]
+    * name: "anim-number-pin", data: \one, config: {pin: {style: \none}, text: {position: \pin}}, steps: [settle, anim-to(1, pin: true), settle]
